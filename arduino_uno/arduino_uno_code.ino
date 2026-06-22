@@ -7,8 +7,6 @@
 #define MOTOR34_8KHZ _BV(CS01)
 #define DC_MOTOR_PWM_RATE MOTOR34_8KHZ
 #define waterSensorContainer A2
-#define batLvlLogic A3
-#define batLvlMotors A4
 
 AF_DCMotor motorL1(1);
 AF_DCMotor motorL2(2);
@@ -24,12 +22,8 @@ char latestMotorComm = 'O';
 unsigned long prevMillis = 0;
 const unsigned long interval = 1000;
 
-void batLevelCalculator(uint8_t batLvlPin, int maxVolt, int minVolt) {
-  int status = analogRead(batLvlPin);
-  int batPercent = map(status, minVolt, maxVolt, 0, 100);
-}
-
 void setup() {
+  // put your code here, to run once
   Serial.begin(9600);
   ESP32Serial.begin(9600);
 
@@ -39,11 +33,6 @@ void setup() {
   motorR2.setSpeed(255);
 
   irrigatorServo.attach(9);
-
-  // strcpy(latestMotorComm, "O");
-
-  
-  // pinMode(tb6612fng, OUTPUT);
 }
 
 void loop() {
@@ -58,67 +47,28 @@ void loop() {
 
   motorChore(latestMotorComm);
 
-  // Serial.println(latestMotorComm);
+  // Serial.println(latestMotorComm); // comment/uncomment for debugging
   senseWaterLevel(waterSensorContainer);
   
-  unsigned long currentMillis = millis();
-  if (currentMillis - prevMillis >= interval) {
-    prevMillis = currentMillis;
-    // batLevelCalculator()
-  }
-  // autoServo();
-  // irrigatorServo.write(90);
+  // autoServo(); // moves servo automatically
 }
 
 void autoServo() {
-  // sweeps from 0 degrees to 180 degrees
-	for(pos = 20; pos <= 90; pos += 1) 
+  // sweeps from 0 degrees to 180 degrees (real physical degrees measurement might be lower due to limitations)
+	for(pos = 0; pos <= 180; pos += 1) 
 	{
 		irrigatorServo.write(pos);
 		delay(15);
 	}
 	// sweeps from 180 degrees to 0 degrees
-	for(pos = 90; pos>=20; pos-=1)
+	for(pos = 180; pos>=0; pos-=1)
 	{
 		irrigatorServo.write(pos);
 		delay(15);
 	}
 }
-void servo() {
-  int minAngle = 20;
-  int maxAngle = 90;
-}
-
-String inputString = "";
-bool strComplete = false;
 
 char handleCommsReceive() {
-  // if (strComplete) {
-  //   if (strncmp(inputString.c_str(), "MOT:", 4) == 0) {
-  //     strcpy(latestMotorComm, inputString.c_str() + 4);
-  //   }
-  //   else if (strncmp(inputString.c_str(), "PMP:", 4) == 0) {
-  //     char pmp_comm[5];
-  //     strcpy(pmp_comm, inputString.c_str() + 4);
-  //     // handlePumps(pmp_comm);
-  //   }
-  //   Serial.print("Got: ");
-  //   Serial.println(inputString);
-
-  //   // reset for next message
-  //   inputString = "";
-  //   strComplete = false;
-  // }
-
-
-  // if (ESP32Serial.available()) {
-  //   char rx = (char)ESP32Serial.read();
-  //   if (rx == '\n') {
-  //     strComplete = true;
-  //   } else {
-  //     inputString += rx;
-  //   }
-  // }
   if (ESP32Serial.available()) {
     char rx = (char)ESP32Serial.read();
     return rx;
@@ -128,23 +78,10 @@ char handleCommsReceive() {
 int senseWaterLevel(uint8_t water_sensor_pin) {
   int water_sensor_readings = analogRead(water_sensor_pin);
   int level_percent = map(water_sensor_readings, 0, 1023, 0, 100);
-  // Serial.println(water_sensor_readings);
+  // Serial.println(water_sensor_readings); // for debugging
   return level_percent;
 }
 
-// void handlePumps(char state[]) {
-//   if (strcmp(state, "I")) {
-//     digitalWrite(waterPumpInSwitch, HIGH);
-//   } else if (strcmp(state, "O")) {
-//     digitalWrite(waterPumpOutSwitch, HIGH);
-//   } else if (strcmp(state, "I_off")) {
-//     digitalWrite(waterPumpInSwitch, LOW);
-//   } else if (strcmp(state, "O_off")) {
-//     digitalWrite(waterPumpOutSwitch, LOW);
-//   } else {
-//     return 0;
-//   }
-// }
 void motorChore(char comm) {
   if (comm == 'F') {
     // Serial.println("FWD");

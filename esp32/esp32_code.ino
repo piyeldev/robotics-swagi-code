@@ -8,26 +8,27 @@
 #define waterPumpOutSwitch 3 
 #define waterSensor 1
 
-// Replace with your network credentials
-const char* ssid = "SWAFE BloomBot Team AMNHS";
+// You can change network credentials here 
+const char* ssid = "SWAGI BloomBot Team AMNHS";
 const char* password = "password!=true";
 
 // Create a web server object
-WebServer server(80);
-HardwareSerial ArduinoSerial(1);
+WebServer server(80); // 80 for HTTP
+HardwareSerial ArduinoSerial(1); // store the arduino serial communication line as a variable
+
 void setup() {
   pinMode(waterPumpInSwitch, OUTPUT);
   pinMode(waterPumpOutSwitch, OUTPUT);
   ArduinoSerial.begin(9600, SERIAL_8N1, 20, 21);
 
-  // computer
+  // computer serial (used for debugging)
   Serial.begin(115200);
 
   pinMode(ledIndicator, OUTPUT);
 
   if (!WiFi.softAP(ssid, password)) {
-    log_e("Soft AP creation failed.");
-    while (1);
+    log_e("Software-Enabled Access Point creation failed.");
+    ESP.restart()
   } else {
     Serial.println("AP Created");
   }
@@ -50,21 +51,22 @@ void setup() {
   // Start the web server
   server.begin();
   Serial.println("HTTP server started");
+
+  handleOff()
 }
 
 void loop() {
   // Handle incoming client requests
   server.handleClient();
   delay(0);
-  // Serial.println(senseWaterLevel(waterSensor));
-  // Serial.println("try");
+  Serial.println(senseWaterLevel(waterSensor));
 }
 
 int senseWaterLevel(uint8_t water_sensor_pin) {
   int water_sensor_readings = analogRead(water_sensor_pin);
   int level_percent = map(water_sensor_readings, 0, 4096, 0, 100);
   int level_percent_adjusted = map(level_percent, 16, 57, 0, 100);
-  // Serial.println(level_percent);
+  // Serial.println(level_percent); // for debugging
   return level_percent_adjusted;
 }
 
